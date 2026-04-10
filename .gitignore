@@ -1,0 +1,30 @@
+# =============================================================================
+# .gitignore — Development Team Operating System template
+# =============================================================================
+
+# Environment / secrets — NEVER commit
+.env
+.env.local
+.env.*.local
+
+# Claude Code CLI session files
+.claude/credentials.json
+
+# Runtime artifacts
+/tmp/
+*.json.tmp
+orchestrator-output.json
+architect-output.json
+builder-output.json
+validator-output.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Node (if using claude CLI via npm)
+node_modules/

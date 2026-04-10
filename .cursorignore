@@ -1,0 +1,16 @@
+# Context Ignore File for Cursor
+# Similar to .claudeignore, but for Cursor users
+
+docs/USER_GUIDE.md
+docs/MEMORY_SYSTEM.md
+docs/OPERATING_MODEL.md
+docs/QUALITY_GATES.md
+docs/GUARDRAILS.md
+docs/WORKFLOW.md
+docs/NON_GOALS.md
+
+node_modules/
+dist/
+build/
+.next/
+.cache/

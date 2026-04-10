@@ -1,0 +1,40 @@
+# Vertical Ownership Map
+# Maps source directories and concern areas to engineer roles.
+# Used by Orchestrator to assign issues and by CODEOWNERS.
+# Update when team or ownership changes.
+
+verticals:
+  - name: data-pipeline
+    paths:
+      - src/data-pipeline/
+      - db/migrations/
+    owner_role: engineer-1       # replace with GitHub handle
+    backup_role: engineer-2
+
+  - name: api-layer
+    paths:
+      - src/api-layer/
+      - docs/api/
+    owner_role: engineer-2
+    backup_role: engineer-1
+
+  - name: frontend
+    paths:
+      - src/frontend/
+    owner_role: engineer-3
+    backup_role: engineer-2
+
+  - name: infrastructure
+    paths:
+      - .github/workflows/
+      - scripts/
+      - .team/
+    owner_role: architect
+    backup_role: engineer-1
+
+  - name: architecture
+    paths:
+      - docs/adr/
+      - CLAUDE.md
+    owner_role: architect
+    backup_role: null             # no backup — architect owns all ADRs

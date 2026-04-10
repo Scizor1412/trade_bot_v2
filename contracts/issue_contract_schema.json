@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "issue_contract_schema",
+  "title": "Task Contract",
+  "description": "Machine-readable validation schema for GitHub Issue Task Contracts. This is the single source of truth for the Orchestrator intake gate and PM Agent self-check. Prose descriptions in ISSUE_CONTRACT.md are for human readability only.",
+  "type": "object",
+  "required": [
+    "summary",
+    "context",
+    "scope_in",
+    "scope_out",
+    "expected_outputs",
+    "acceptance_criteria",
+    "size",
+    "dependencies",
+    "affected_verticals",
+    "testing_strategy"
+  ],
+  "properties": {
+    "summary": {
+      "type": "string",
+      "description": "One sentence. What needs to be done. Not why, not how.",
+      "maxLength": 200,
+      "minLength": 10
+    },
+    "context": {
+      "type": "string",
+      "description": "Why this task exists. Min 2 sentences.",
+      "minLength": 50
+    },
+    "scope_in": {
+      "type": "array",
+      "description": "Bullet list of what is in scope. Min 1 item.",
+      "items": { "type": "string", "minLength": 5 },
+      "minItems": 1
+    },
+    "scope_out": {
+      "type": "array",
+      "description": "Bullet list of what is out of scope. Min 1 item or ['None — all sub-tasks are in scope'].",
+      "items": { "type": "string", "minLength": 3 },
+      "minItems": 1
+    },
+    "constraints": {
+      "type": "array",
+      "description": "Technical and non-technical hard limits. Required if needs-design is absent.",
+      "items": { "type": "string", "minLength": 5 }
+    },
+    "expected_outputs": {
+      "type": "array",
+      "description": "Concrete deliverables with file paths or API endpoints. Min 1 item.",
+      "items": { "type": "string", "minLength": 10 },
+      "minItems": 1
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "description": "GIVEN/WHEN/THEN format. Min 2 criteria. Each must be independently verifiable.",
+      "items": {
+        "type": "string",
+        "pattern": "^GIVEN .+ WHEN .+ THEN .+$",
+        "description": "Must follow GIVEN ... WHEN ... THEN ... format"
+      },
+      "minItems": 2
+    },
+    "size": {
+      "type": "string",
+      "enum": ["XS", "S", "M", "L"],
+      "description": "XL is not allowed — decompose first."
+    },
+    "dependencies": {
+      "type": "array",
+      "description": "GitHub issue links or ['None'].",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "affected_verticals": {
+      "type": "array",
+      "description": "Must match entries in .team/builder_registry.yml.",
+      "items": { "type": "string", "minLength": 2 },
+      "minItems": 1
+    },
+    "testing_strategy": {
+      "type": "string",
+      "description": "How this will be validated beyond unit tests.",
+      "minLength": 10
+    },
+    "rollback_plan": {
+      "type": "string",
+      "description": "Required when labels include db-change, api-change, or infra-change.",
+      "minLength": 10
+    },
+    "notes_for_agent": {
+      "type": "string",
+      "description": "Optional. Specific instructions for Builder Agent only."
+    }
+  },
+  "allOf": [
+    {
+      "$comment": "Rollback plan is required for db-change, api-change, or infra-change labels. Enforced by Orchestrator at intake based on issue labels.",
+      "if": {
+        "properties": {
+          "_labels": {
+            "type": "array",
+            "contains": {
+              "enum": ["db-change", "api-change", "infra-change"]
+            }
+          }
+        },
+        "required": ["_labels"]
+      },
+      "then": {
+        "required": ["rollback_plan"]
+      }
+    }
+  ],
+  "$defs": {
+    "validation_notes": {
+      "description": "Orchestrator intake gate reads this schema via contracts/issue_contract_schema.json. PM Agent self-check in generate_contracts.md Step 5 runs the same schema. Any field marked required here is required — the prose in ISSUE_CONTRACT.md is for human guidance only and is not authoritative."
+    }
+  }
+}

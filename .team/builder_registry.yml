@@ -1,0 +1,100 @@
+# Builder Agent Registry
+#
+# Maps project verticals to specific Builder Agent configurations.
+# The Orchestrator reads this to select the correct builder for each task.
+#
+# RULES:
+# - Every vertical in verticals.yml must have a corresponding entry here.
+# - If a vertical is missing, the Orchestrator will block task routing and alert Architect.
+# - Model values must reference active, deployed models. Stale entries cause routing failures.
+# - Changes to this file require Architect approval (enforced by CODEOWNERS).
+#
+# FORMAT:
+# vertical:
+#   model:          the model to use for this builder instance
+#   language:       primary language this builder is specialized in (or "polyglot")
+#   framework:      primary framework, if relevant
+#   context_files:  files the builder reads before starting (beyond CLAUDE.md)
+#   constraints:    hard constraints applied to all tasks routed to this builder
+#   notes:          human-readable notes for the Orchestrator and Architect
+
+builders:
+
+  data-pipeline:
+    model: claude-sonnet-4-6               # invoked via `claude --model claude-sonnet-4-6`
+    language: python
+    framework: null                        # fill in if applicable (e.g., dbt, Apache Beam)
+    context_files:
+      - src/data-pipeline/README.md        # pipeline-specific conventions
+      - docs/adr/ADR-000-index.md
+    constraints:
+      - All DB access via repository pattern — no raw SQL in pipeline code
+      - Idempotency required on all pipeline steps
+      - New external data sources require Architect approval before implementation
+    notes: >
+      Specialized for Python data pipelines. Do not route API-layer or frontend
+      tasks here — the model has no context for those conventions.
+
+  api-layer:
+    model: claude-sonnet-4-6               # invoked via `claude --model claude-sonnet-4-6`
+    language: python                       # or typescript — set per project
+    framework: fastapi                     # or express, django, etc.
+    context_files:
+      - docs/api/openapi.yml               # must exist — builder checks API contract
+      - docs/adr/ADR-000-index.md
+    constraints:
+      - Must not introduce breaking changes to existing endpoints without api-change label
+      - All new endpoints must have an entry in docs/api/openapi.yml before implementation
+      - Authentication middleware in src/auth/ is off-limits
+    notes: >
+      Specialized for REST API implementation. Requires the OpenAPI spec to exist
+      before building new endpoints. If spec is missing, builder escalates.
+
+  frontend:
+    model: claude-sonnet-4-6               # invoked via `claude --model claude-sonnet-4-6`
+    language: typescript
+    framework: react                       # or vue, svelte, etc.
+    context_files:
+      - src/frontend/CONVENTIONS.md        # component and styling conventions
+      - docs/adr/ADR-000-index.md
+    constraints:
+      - No direct API calls from components — use service layer in src/frontend/services/
+      - No inline styles — use the design system tokens
+      - Accessibility: WCAG 2.1 AA minimum on all new components
+    notes: >
+      Specialized for React/TypeScript frontend. Do not route backend or data
+      tasks here. Frontend tasks involving API contract changes require coordination
+      with the api-layer builder (flag as multi-vertical and decompose).
+
+  infrastructure:
+    model: claude-sonnet-4-6               # invoked via `claude --model claude-sonnet-4-6`
+    language: python                       # or HCL for Terraform, YAML for k8s
+    framework: null
+    context_files:
+      - docs/adr/ADR-000-index.md
+    constraints:
+      - All infrastructure changes require infra-change label and rollback plan
+      - No changes to production IAM roles or permissions without security review
+      - Terraform state must not be modified manually
+    notes: >
+      Only used for infrastructure-as-code tasks. Requires infra-change label
+      on all issues. High-risk vertical — Architect must review all PRs.
+
+# ─────────────────────────────────────────────────────────────────────────────
+# MULTI-VERTICAL TASKS
+#
+# If a task's affected_verticals spans two or more entries above, the Orchestrator
+# will NOT route it. Instead it will:
+#   1. Block the issue
+#   2. Post a comment explaining the conflict
+#   3. Recommend decomposition into separate single-vertical issues
+#
+# Exception: if the architect explicitly adds label `multi-vertical-approved`,
+# the Orchestrator uses the PRIMARY vertical's builder and notes the secondary
+# in the PR for cross-vertical review.
+# ─────────────────────────────────────────────────────────────────────────────
+
+multi_vertical_policy:
+  default: block_and_decompose
+  override_label: multi-vertical-approved
+  override_requires: architect

@@ -1,0 +1,41 @@
+# SLA Targets by Task Size
+# Units: hours (business hours, not wall clock)
+# Override per-issue by adding sla_override field to Task Contract
+
+sla:
+  XS:
+    intake_gate: 4
+    design: 0          # no design phase for XS
+    implementation: 2
+    validation: 0.5
+    review: 8
+    total: 14.5
+
+  S:
+    intake_gate: 8
+    design: 0          # usually no design phase
+    implementation: 4
+    validation: 0.5
+    review: 8
+    total: 20.5
+
+  M:
+    intake_gate: 8
+    design: 16         # one sprint day if design needed
+    implementation: 8
+    validation: 1
+    review: 16
+    total: 49
+
+  L:
+    intake_gate: 8
+    design: 24
+    implementation: 24
+    validation: 2
+    review: 24
+    total: 82
+
+  XL:
+    # XL must be decomposed. This SLA applies to each sub-issue (M or L).
+    # Tracking at XL level is not supported.
+    note: "Decompose XL into sub-issues before assigning SLA."

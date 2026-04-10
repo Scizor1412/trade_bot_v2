@@ -1,0 +1,106 @@
+# Agent Configuration
+# Project-specific values go here. This file is committed to the repo.
+# DO NOT put secrets here — use .env (see .env.example for the full variable list).
+
+# Project identity
+# These values must match the env vars PROJECT_ID and PROJECT_NAME in .env.
+# They scope all Postgres memory records — every search_memory() and store_learning()
+# call passes these as project_id / project_name.
+project:
+  id: ${PROJECT_ID}                   # set in .env — e.g. "acme-api"
+  name: ${PROJECT_NAME}               # set in .env — e.g. "ACME API Service"
+
+# Invocation method
+# All agents are invoked via the Claude Code CLI:
+#   claude --model <model> --system-prompt agents/<agent>.md --output-format json -p "<context>"
+# Auth: run `claude auth login` locally (subscription quota — no per-token billing).
+#       In CI/GitHub Actions, set ANTHROPIC_API_KEY or CLAUDE_SESSION_KEY in repo secrets.
+#       See .env.example for details.
+invocation:
+  method: cli                         # "cli" = claude binary; not SDK/API directly
+  binary: claude                      # on PATH after `npm i -g @anthropic-ai/claude-code`
+  output_format: json                 # --output-format passed to all non-interactive calls
+  env_file: .env                      # loaded by the GitHub Actions workflow before invocation
+
+# Memory retrieval settings
+memory:
+  min_similarity_threshold: 0.70     # cosine similarity floor for vector search
+  min_quality_score: 0.60            # confidence_score floor; records below this not returned
+  max_results_per_query: 5           # hard cap — search_memory() rejects top_k > 5
+  staleness_days: 180                # records older than this get staleness_flag in output
+  dedup_similarity_threshold: 0.90   # check_duplicate() threshold; above = merge or reject
+  proactive_prefetch: true           # Orchestrator pre-fetches memory at task intake
+
+  # Table-to-agent routing (enforced by retrieve_memory skill)
+  agent_table_map:
+    architect:  architecture_decisions
+    builder:    implementation_patterns
+    validator:  [issue_resolution, anti_patterns]
+    pm:         architecture_decisions
+
+# Quality gate thresholds
+quality_gates:
+  coverage_minimum_new_code: 80      # percent
+  coverage_must_not_drop: true
+  max_lint_errors: 0
+  max_type_errors: 0
+
+# Learning storage thresholds
+learning:
+  min_quality_score_to_store: 0.50   # below this → reject, do not store
+  min_quality_score_valid: 0.80      # above this → confidence_score = quality_score
+                                     # 0.50–0.79  → confidence_score = quality_score * 0.8
+  validation_method_default: hybrid  # test | manual | hybrid
+
+# Orchestrator retry limits
+orchestrator:
+  max_retries_per_step: 3
+  sla_warning_threshold: 0.80        # notify at 80% of SLA
+  sla_escalation_threshold: 1.00     # escalate at 100%
+  sla_block_threshold: 1.50          # block at 150%
+
+# PM Agent settings
+# Phase 1-2 (intake, BRD): claude-opus-4-6
+# Phase 3 (contracts):     claude-sonnet-4-6 (set in PM_AGENT.md)
+# Override via CLAUDE_MODEL_PM in .env
+pm_agent:
+  model: claude-opus-4-6             # env override: CLAUDE_MODEL_PM
+
+# Architect Agent settings
+# Override via CLAUDE_MODEL_ARCHITECT in .env
+architect_agent:
+  model: claude-opus-4-6             # env override: CLAUDE_MODEL_ARCHITECT
+  max_design_options: 3
+  require_open_questions_empty: true
+  drift_audit_schedule: "0 9 1 * *"  # monthly, 1st of month at 09:00 UTC (cron format)
+
+# Builder Agent settings
+# Per-vertical model is in builder_registry.yml — that takes precedence over this default.
+# Override default via CLAUDE_MODEL_BUILDER in .env
+builder_agent:
+  model: claude-sonnet-4-6           # env override: CLAUDE_MODEL_BUILDER
+  branch_prefix: feat
+  pr_create_as_draft: true
+
+# Validator Agent settings
+# Override via CLAUDE_MODEL_VALIDATOR in .env
+validator_agent:
+  model: claude-haiku-4-5-20251001   # env override: CLAUDE_MODEL_VALIDATOR
+  max_test_duration_seconds: 600
+  environments_allowed:
+    - ci
+    - staging
+  smoke_test_max_duration_seconds: 300
+
+# Orchestrator settings
+# Override via CLAUDE_MODEL_ORCHESTRATOR in .env
+orchestrator_agent:
+  model: claude-haiku-4-5-20251001   # env override: CLAUDE_MODEL_ORCHESTRATOR
+
+# Embedding settings
+# Override via EMBEDDING_MODEL in .env
+# IMPORTANT: dimensions must match VECTOR(n) in db/migrations/001_memory_schema.sql
+embeddings:
+  model: text-embedding-004          # env override: EMBEDDING_MODEL (Google Gemini)
+  api_key_env: GOOGLE_API_KEY        # set in .env / GitHub Actions secret
+  dimensions: 768                    # must match VECTOR(768) in migration

@@ -1,0 +1,24 @@
+# Context Ignore File for Claude Code
+# Use this to keep large files out of the default context window
+
+# Reference Documentation (Large Files)
+docs/USER_GUIDE.md
+docs/MEMORY_SYSTEM.md
+docs/OPERATING_MODEL.md
+docs/QUALITY_GATES.md
+docs/GUARDRAILS.md
+docs/WORKFLOW.md
+docs/NON_GOALS.md
+
+# Environment and Secrets
+.env
+.env.*
+!.env.example
+
+# Large Directories
+node_modules/
+dist/
+build/
+.next/
+.cache/
+.claude/
